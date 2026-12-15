@@ -24,6 +24,7 @@ roster + rationale.
 | `crewplan-nestjs-builder` | sonnet · medium | NestJS modules/controllers/services/DTOs |
 | `crewplan-react-builder` | sonnet · medium | React components/hooks/context/query wiring |
 | `crewplan-contract-verifier` | sonnet · medium | **read-only** post-build gate — diffs both sides vs contract; runs no checks |
+| `crewplan-agent-design-reviewer` | sonnet · high | **read-only** extra reviewer (roster-triggered) — tool/agent definitions judged against their sibling tools, checklist T1–T12 from the `agent-tool-design` skill; framework-agnostic |
 | `crewplan-react-reviewer` | sonnet · high | **read-only** step-9 domain review — react rule checklist (R1–R7) + bug hunt on the react builder's receipts |
 | `crewplan-nestjs-reviewer` | sonnet · high | **read-only** step-9 domain review — nestjs rule checklist (N1–N8) + bug hunt on the nestjs builder's receipts |
 

@@ -261,7 +261,8 @@ only pay off when context isolation, parallel coverage, or specialization is a r
    - **Plus one domain reviewer per dispatched domain**: the roster's `Reviewer` for every
      builder that was dispatched (default: `crewplan-react-reviewer` iff `crewplan-react-builder`
      was, `crewplan-nestjs-reviewer` iff `crewplan-nestjs-builder` was; a domain with `—` gets
-     none), plus each roster `Extra reviewers` entry whose condition holds. A builder
+     none), plus each roster `Extra reviewers` entry whose condition holds (the condition is a
+     mechanical command, so the orchestrator runs it itself). A builder
      dispatched only for docs-only steps does not count as dispatched here. Each reviewer's dispatch prompt carries (a) the exact
      file list from that builder's receipts, (b) the relevant `## Contracts` entries, (c) the
      pre-existing-dirty baseline from Step 7 with every SIBLING builder's receipt files ADDED
