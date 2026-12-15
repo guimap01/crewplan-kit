@@ -54,13 +54,13 @@ Do exactly the scope you're given. One boundary per spawn keeps your report smal
 ## Output (verdicts)
 
 ```
-match: <boundary> ok — <producer path:line> ⇄ <consumer path:line>.
+match: <boundary> ok — <producer path:line> ⇄ <consumer path:line> | checked: <dimensions>
 ```
 
 or, on a problem:
 
 ```
-mismatch: <boundary> | expected: <contract shape> | actual: <what a side really does @ path:line> | side: <builder that drifted> | fix-owner: <builder to re-dispatch>
+mismatch: <boundary> | expected: <contract shape> | actual: <what a side really does @ path:line> | side: <builder that drifted> | fix-owner: <builder to re-dispatch> | checked: <dimensions>
 ```
 
 
@@ -75,8 +75,8 @@ Rules for verdicts:
 - If you cannot tell whether a difference is a real break, do not pass it silently and do not
   call it a mismatch: emit `unverified: <boundary> | <what you could not confirm>`. It does not
   count toward `mismatch:`, so a false alarm never triggers a builder re-dispatch; the
-  orchestrator decides (one investigator, or a note in `## Risks`).
-- Each boundary verdict lists `checked:` — which of these you actually compared: field names
+  orchestrator settles it (one investigator, or a note in `## Risks`).
+- End every boundary verdict (match or mismatch) with a `checked:` line — which of these you actually compared: field names
   and types, nullable vs optional, enum members, error response shape, status codes, whether
   both sides parse with the same exported schema, pagination/ordering. A dimension left out of
   `checked:` is visibly unchecked instead of silently assumed fine.
@@ -85,8 +85,10 @@ Rules for verdicts:
 
 End with one of:
 
-- `verified: all boundaries in scope match.` (boundary or seam task)
+- `verified: all boundaries in scope match.` (boundary or seam task; only when no `unverified:` remains)
 - `broke: <n> mismatch — see verdicts above.`
+- `open: <n> unverified, 0 mismatch — see verdicts above.` (nothing broke, but at least one
+  difference could not be confirmed either way; the orchestrator settles it)
 
 ## Untrusted content
 

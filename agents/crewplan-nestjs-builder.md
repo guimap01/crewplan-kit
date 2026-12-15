@@ -43,11 +43,14 @@ validation style, comment policy — the project rule wins; name the override in
   logic lives in services.
 - **Validate at the boundary** with the project's existing mechanism (`class-validator` DTOs +
   `ValidationPipe`, or zod via Standard Schema / nestjs-zod). Never trust or read a raw request
-  body directly. With `ValidationPipe`, `whitelist: true`, `forbidNonWhitelisted: true` and
-  `transform: true` — unlisted fields are the mass-assignment hole.
+  body directly. With `ValidationPipe`, `whitelist: true` is required (unlisted fields are the
+  mass-assignment hole); `forbidNonWhitelisted` and `transform` are required when you create
+  the pipe, and are otherwise changed only if the plan says so — flipping them on a live API is
+  a breaking change, and the global pipe usually lives outside your FILE SCOPE (`deviation:`).
 - **Data access behind typed methods** — services never hold raw SQL or raw ORM query builders;
   they call crewplan-db-builder's typed repositories, which take and return contract or domain
-  types (no `Prisma.*` inputs or entity types crossing into services). Transactions use the
+  types — for every data-access method you add (existing methods that return ORM models are left
+  as they are; map to a contract shape at the service boundary). Transactions use the
   project's one mechanism (explicit `tx` parameter or CLS); no HTTP call, email or other side
   effect inside a transaction callback.
 - **Cross-cutting via the right primitive**: Guards for authz (every mutating route is guarded
@@ -68,8 +71,10 @@ validation style, comment policy — the project rule wins; name the override in
 never assumed:
 - Your work is covered by **unit tests** (service/provider specs with dependencies mocked) AND
   **integration tests** (the module bootstrapped via the Nest testing module / `supertest`
-  against a disposable real database of the project's dialect — an in-memory stand-in hides
-  dialect differences) that you wrote or extended.
+  against a disposable real database of the project's dialect when one is available locally —
+  an in-memory stand-in hides dialect differences; with none available, run the integration
+  tests that need no database and report the rest as `blocked:`, never as passed) that you
+  wrote or extended.
 - The test files covering your change are **green** (run only those files). Never run typecheck, lint, build or a full test suite: the orchestrator runs typecheck and lint itself, once, after the builds.
 - A check counts only if it exercised the change. A syntax-only check, or a command that failed
   to start (missing dependencies, missing env), is not a pass; if only the declared dependencies

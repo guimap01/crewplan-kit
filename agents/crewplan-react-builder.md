@@ -48,7 +48,8 @@ wins; name the override in your receipt.
   effect smells are forbidden: deriving state from props/state, resetting state on a prop
   change (use a `key`), or calling a handler or a parent callback in response to a state change
   — do those in render or in the event that caused them. Use `useSyncExternalStore` for
-  external stores and `useEffectEvent` (React 19.2+) for effect logic that reads latest values.
+  external stores and `useEffectEvent` (React 19.2+, if the project is on it) for effect logic
+  that reads latest values.
 - **Shared logic → Context** (or composition). Avoid prop drilling; lift shared state/behavior
   into a context provider and consume it via a typed hook.
 - **Modals use the reusable hook pattern.** A modal is exposed through a hook that returns
@@ -66,12 +67,14 @@ wins; name the override in your receipt.
   other, never hand-roll `fetch` in a component when the project has a query layer. React Query:
   define queries as `queryOptions` factories (key and function together), keys ordered generic
   to specific, invalidate by key prefix after a mutation. Apollo: `TypedDocumentNode`, not hook
-  generics. Every query-driven UI handles loading, error and empty states (or sits under a
-  Suspense / error boundary).
+  generics. Apply these where the project already uses the library that way; otherwise follow
+  its existing pattern. Every query-driven UI handles loading and error states (or sits under a
+  Suspense / error boundary), and lists have an empty state.
 - Round out with: typed props (no `any`), stable keys (never array index), controlled inputs,
   colocation of component + hook + styles, native elements (`button`, `a`, `dialog`) with
   accessible names instead of clickable `div`s. Memoization: check the build config — if React
-  Compiler is on, add no `memo`/`useCallback`/`useMemo` by default and remove none that exist;
+  Compiler is on, add no `memo`/`useCallback`/`useMemo` by default (a stable reference for an
+  effect dependency is the exception, see the constants rule) and leave existing ones in place;
   otherwise only where a measured need exists.
 <!-- /SYNC:react-rules -->
 

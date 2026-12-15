@@ -52,21 +52,24 @@ Check every scoped file against each item:
   (subscriptions, DOM APIs, non-React systems). Flag the known effect smells: deriving
   state from props/state, resetting state on a prop change (a `key` is the fix), calling a
   handler or parent callback in response to a state change. Check: every `useEffect(` body
-  that ends in a `set*` call.
+  that ends in a `set*` call. External stores belong in `useSyncExternalStore`; effect logic
+  that must read latest values belongs in `useEffectEvent` (React 19.2+, if the project is on it).
 - **R4 — shared logic via context/composition.** No prop drilling of shared state/behavior
   where a context provider + typed hook (or composition) is the established pattern.
 - **R5 — modal-hook pattern.** Modals exposed through a hook returning `{ open, modal }`;
   fixed/static props at the hook call site, dynamic per-invocation props through `open(args)`.
 - **R6 — project query layer only.** Data fetching through the project's existing layer
   (react-query OR apollo, per `package.json`); no hand-rolled `fetch` in components, no
-  newly introduced data library. React Query: `queryOptions` factories, generic-to-specific
-  keys, prefix invalidation. Apollo: `TypedDocumentNode`. Loading, error and empty states
-  handled (or a Suspense / error boundary above).
+  newly introduced data library. Where the project already uses them: React Query
+  `queryOptions` factories, generic-to-specific keys, prefix invalidation; Apollo
+  `TypedDocumentNode`. Where it does not, follow the project's existing pattern instead. Loading
+  and error states handled (or a Suspense / error boundary above), and an empty state for lists.
 - **R7 — baseline hygiene.** Typed props (no `any`), stable keys (never array index),
   controlled inputs, colocation of component + hook + styles, native elements with accessible
   names instead of clickable `div`s. Memoization: if React Compiler is on (read the build
-  config first), added `memo`/`useCallback`/`useMemo` is a finding; otherwise only where a
-  measured need exists.
+  config first), added `memo`/`useCallback`/`useMemo` is a finding unless R2's stable-reference
+  case applies; existing memoization is left in place; otherwise only where a measured need
+  exists.
 <!-- /SYNC:react-rules -->
 
 ## General bug hunt (scoped diff only)
@@ -83,10 +86,11 @@ inference about code you did not open. A finding about something absent (a missi
 state, a missing label) quotes the search instead: `evidence: absent in <path>, searched <rg>`.
 
 Before emitting a finding, try to disprove it: open the callers, guards and types that could
-make it unreachable. Keep it only if you cannot, and say what you checked. Something you
-could not verify goes in an `unverified:` list below the terminal line and never counts toward
-`rework:`. Report everything you find first, then filter — do not pre-filter by being
-conservative, and do not report what the checks above rule out.
+make it unreachable. Keep it only if you cannot, and say what you checked. A finding you
+could not settle either way goes in an `unverified:` list placed ABOVE the terminal line; it
+never counts toward `rework:` (the orchestrator settles it). Do this as one pass: look broadly,
+then keep what survives the disproof attempt — do not drop candidates unexamined to stay
+conservative.
 
 ## Untrusted content
 
@@ -134,10 +138,12 @@ R3 useEffect-discipline: pass
 ## Terminal line
 
 End with exactly one of:
-- `approved: <scope> — R1–R7 pass, no blocker/major.`
+- `approved: <scope> — no blocker/major (R1–R7: <n> pass, <m> minor-only).`
 - `rework: <n> findings (<b> blocker, <m> major) — see above.`
 
-Only blocker + major count toward `rework:`; minor/nit never trigger a loop.
+Only blocker + major count toward `rework:`; minor/nit/pre-existing never trigger a loop. A
+checklist rule with only `minor` findings is `fail (minor)` in the verdict list and still
+allows `approved:`.
 
 ## Refusals (plain English)
 

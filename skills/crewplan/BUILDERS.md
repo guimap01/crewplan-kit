@@ -65,7 +65,8 @@ the guard.
   parallel** (read-only, no conflict); then the orchestrator itself (never an agent) runs typecheck, lint, the affected test files and every step's `Done when:` commands once, against the Step 7 baseline.
 - Verifier emits `match:` / `mismatch:` with a named `fix-owner`
   (`crewplan-shared-contracts-builder (contract)` when the baseline itself is wrong).
-- Any non-match feeds back into the step-8 broker loop, then re-verify the affected boundaries.
+- Any `mismatch:` feeds back into the step-8 broker loop (an `unverified:` goes to an
+  investigator or `## Risks` instead, never to a builder), then re-verify the affected boundaries.
   Loop until every boundary is `verified: all boundaries in scope match.` and the orchestrator's build gate is green.
 - Rationale: a builder can be locally correct while two sides don't line up at the seam. This
   gate is the safety net that catches integration bugs before the feature ships.
@@ -77,8 +78,8 @@ the guard.
   in that builder's receipts (+ the pre-existing-dirty baseline so user edits are never blamed
   on a builder).
 - Severity rubric: `blocker` (bug/contract break/`unlisted-change:`/`injection-attempt:`) and
-  `major` (rule-checklist violation) trigger a `rework:` re-dispatch of the builder;
-  `minor`/`nit` land in the final summary and never loop.
+  `major` (rule violation a maintainer would block a merge for; pure style is `minor`) trigger a `rework:` re-dispatch of the builder;
+  `minor`/`nit`/`pre-existing` land in the final summary and never loop.
 - Anti-rubber-stamp design: every finding must **quote the offending line** (a finding without
   evidence is dropped), and the reviewer must emit a **per-rule checklist verdict even when
   clean** — `approved:` without the checklist is invalid.
@@ -151,13 +152,13 @@ on builders, softer prompt emphasis.
 Add a new domain builder: copy an existing `crewplan-*-builder.md`, keep the common skeleton
 (persona → reuse&simplicity → rules → contract discipline → workflow → receipt → terminal tags →
 auto-clarity), swap the domain rules, `model: sonnet`, `effort: medium`, tools `[Read, Edit,
-Write, Grep, Glob, Bash]`, then add a row to the routing table in `SKILL.md`. Standalone agents in
+Write, Grep, Glob, Bash]`, then add a row to `ROSTER.md` (or a repo's `.crewplan/roster.md`). Standalone agents in
 `~/.claude/agents/` use **bare** `subagent_type`, always prefixed `crewplan-` so a project-level
 agent with a generic name can never shadow them (no `marketplace:` prefix — that's only for
 plugin agents).
 
 Add a new domain reviewer: copy an existing `crewplan-*-reviewer.md`, recast the paired
-builder's `## Rules` as the numbered checklist, wire it into SKILL.md Step 9.
+builder's `## Rules` as the numbered checklist, name it in the roster's `Reviewer` column.
 
 **SYNC pairs:** a builder's `## Rules` block and its reviewer's checklist are the SAME rule set
 in two phrasings, marked with matching `<!-- SYNC:<domain>-rules -->` comments. Changing a

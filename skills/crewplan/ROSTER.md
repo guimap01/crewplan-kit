@@ -1,14 +1,16 @@
 # crewplan roster
 
 The orchestrator reads this file in Step 5 (to route plan steps) and again in Steps 7 and 9
-(dispatch order, reviewers, gate). It is the only place that names domains, builders and
-reviewers, so adding a specialist is a row here plus its agent file — `SKILL.md` does not change.
+(dispatch order, reviewers, gate). It is the source of truth for which builder and reviewer
+serve which domain; `SKILL.md` and `BUILDERS.md` mention the defaults only as examples. Adding
+a specialist is a row here plus its agent file.
 
 ## Project override
 
 If the repo being worked on has `.crewplan/roster.md`, read it too. Same format as this file.
-A row there replaces the row of the same `Domain` here; a row with a new `Domain` is added; a
-`## Gate` section there replaces this one. Nothing else is inherited or merged. No such file →
+A row there replaces the row here with the same `Builder`; a row with a new `Builder` is added
+(`Order` values are only a sort key — ties keep roster order). `## Extra reviewers` entries are
+added, and a `## Gate` section there replaces this one. Nothing else is inherited or merged. No such file →
 this roster applies unchanged.
 
 ## Domains
@@ -43,16 +45,23 @@ Boundary verifier (any domain pair): `crewplan-contract-verifier`, one per `## C
 None by default. Format, one per line:
 `<agent name> — when: <condition on the receipts or the plan, e.g. "any migration file in a receipt">`.
 The orchestrator spawns each whose condition holds, in the same parallel wave as the domain
-reviewers, scoped to the union of the receipt files it applies to.
+reviewers, scoped to the union of the receipt files it applies to. An extra reviewer uses the
+same verdict vocabulary as a domain reviewer (`approved:` / `rework:`, `unverified:`,
+`pre-existing`); its `fix-owner` is the builder that wrote the offending file, and its rework
+rounds count against that builder's domain cap.
 
 ## Gate
 
-The orchestrator runs these itself, once, in Step 7 (baseline) and Step 9 (gate) — agents never do.
+The orchestrator runs typecheck and lint in Step 7 (baseline), and typecheck, lint, the affected
+tests and each step's `Done when:` commands in Step 9 — agents never do. Affected tests that are
+red in a file the builders did not touch are pre-existing; compare against the baseline.
 Defaults when a project gives none: read the form from the project's `CLAUDE.md` / `package.json`.
 A project's `.crewplan/roster.md` should state them:
 
 - typecheck: `<command>`
 - lint (check-only): `<command>`
 - affected tests: `<command form, with the files substituted>`
-- script: `.crewplan/gate.sh` (optional) — a check-only script the Stop hook runs; exit 0 = green.
-  Must not write files, spend money, or touch a non-local database.
+- script: `.crewplan/gate.sh` (optional) — one check-only command that bundles the gate. The
+  orchestrator runs it in Step 9 instead of the separate commands; the Stop hook re-runs it when
+  `CREWPLAN_RUN_GATE=1` is set. Exit 0 = green. Must not write files, spend money, or touch a
+  non-local database.

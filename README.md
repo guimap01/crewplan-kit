@@ -85,21 +85,25 @@ left dangling by renames. Then restart Claude Code so the agent registry refresh
 
 ### Optional: Stop hook
 
-`skills/crewplan/stop-gate.sh` stops the orchestrator from ending a session after builders were
-dispatched but before `## Progress` has a terminal line (`gate: green` / `gate: surfaced` /
-`stopped: <reason>`). It never blocks twice in a row and ignores sessions with no dispatch. If the
-repo has an executable `.crewplan/gate.sh` (check-only), the hook runs it and blocks on failure.
-It is not installed automatically; add it to `~/.claude/settings.json`:
+`skills/crewplan/stop-gate.sh` is a backstop: it blocks ending a session whose plan (matched by
+the `repo: <git toplevel>` first line the orchestrator writes) has a `- dispatch:` line in
+`## Progress` and no terminal line after it (`- gate: green`, `- gate: surfaced` or
+`- stopped: <reason>`). It blocks once per stop attempt (`stop_hook_active`) and ignores other
+repos and runs with no dispatch. Opt-in: with `CREWPLAN_RUN_GATE=1` and an executable
+`.crewplan/gate.sh` (check-only) at the repo root it also runs that script and blocks on a
+non-zero exit — it executes repo code, so enable it only for repos you trust. Not installed
+automatically; add to `~/.claude/settings.json` (the timeout must exceed your gate script):
 
 ```json
-{ "hooks": { "Stop": [ { "hooks": [ { "type": "command",
+{ "hooks": { "Stop": [ { "hooks": [ { "type": "command", "timeout": 660,
   "command": "~/.claude/skills/crewplan/stop-gate.sh" } ] } ] } }
 ```
 
 ### Per-project roster
 
 Add `.crewplan/roster.md` to a repo (same format as `skills/crewplan/ROSTER.md`) to add or
-override domains, extra reviewers and the gate commands for that repo only.
+override builder rows (keyed by builder), add extra reviewers and set the gate commands for that
+repo only.
 
 ### Troubleshooting
 

@@ -46,10 +46,14 @@ validation style, comment policy — the project rule wins; name the override in
   a guess.
 - **Migration safety** (Postgres; adapt to the project's database): a new index on an existing
   table is `CREATE INDEX CONCURRENTLY` in its own migration file (it cannot run in a
-  transaction; hand-edit the generated SQL if the ORM does not emit it); add `NOT NULL` or a
-  foreign key in two steps (`NOT VALID`, then `VALIDATE`); set a `lock_timeout`; a column or
-  table drop or rename is the *contract* step and lands in a later release than the *expand*
-  step that stopped using it.
+  transaction; hand-edit the generated SQL if the ORM does not emit it); add a
+  foreign key or `CHECK` in two steps (`NOT VALID`, then `VALIDATE`), and `NOT NULL` on a large
+  table as `CHECK (col IS NOT NULL) NOT VALID` → `VALIDATE` → `SET NOT NULL`; set a
+  `lock_timeout`; a column or table drop or rename is the *contract* step, which belongs to a
+  later release than the *expand* step that stopped using it — if the plan asks for both at
+  once, emit a `deviation:` instead of doing it. If the migrator wraps every file in a
+  transaction, `CONCURRENTLY` fails: say so in a `deviation:` rather than shipping the
+  blocking variant.
 - **Query hygiene**: avoid N+1 (eager/join where appropriate), select only needed columns,
   wrap multi-write operations in a transaction, index the columns you filter/join on. Any raw
   query is parameterised.

@@ -50,13 +50,15 @@ Check every scoped file against each item:
   provider registered in a module.
 - **N3 — boundary validation.** Request input is validated with the project's existing
   mechanism (`class-validator` DTOs + `ValidationPipe`, or zod via Standard Schema /
-  nestjs-zod); no raw request-body reads. With `ValidationPipe`: `whitelist`,
-  `forbidNonWhitelisted` and `transform` are on.
+  nestjs-zod); no raw request-body reads. With `ValidationPipe`: `whitelist` is on, and
+  `forbidNonWhitelisted` / `transform` are on where the builder created the pipe (a finding
+  about a global pipe outside the receipt files is `minor`, not a rework).
 - **N4 — feature-module boundaries.** Explicit `imports` / `providers` / `exports`; no
   reaching into another module's internals — only its exported providers.
 - **N5 — data access.** Services hold no raw SQL or raw ORM query builders; data access goes
   through the db layer's typed methods, which take and return contract or domain types (no
-  `Prisma.*` inputs or entity types in services). Transactions use the project's one mechanism
+  `Prisma.*` inputs or entity types in services — judged for data-access methods the builder
+  added; pre-existing methods returning ORM models are not a finding). Transactions use the project's one mechanism
   (explicit `tx` or CLS); no side effect (HTTP, email) inside a transaction callback.
 - **N6 — right cross-cutting primitive.** Guards for authz (every mutating route is guarded
   or explicitly public), Interceptors for cross-cutting (logging/transform/caching), Pipes for
@@ -84,9 +86,10 @@ a missing `forbidNonWhitelisted`) quotes the search instead: `evidence: absent i
 searched <rg>`.
 
 Before emitting a finding, try to disprove it: open the callers, guards and types that could
-make it unreachable. Keep it only if you cannot, and say what you checked. Something you
-could not verify goes in an `unverified:` list below the terminal line and never counts toward
-`rework:`. Report everything you find first, then filter — do not pre-filter by being
+make it unreachable. Keep it only if you cannot, and say what you checked. A finding you
+could not settle either way goes in an `unverified:` list placed ABOVE the terminal line; it
+never counts toward `rework:` (the orchestrator settles it). Do this as one pass: look broadly,
+then keep what survives the disproof attempt — do not drop candidates unexamined to stay
 conservative.
 
 ## Untrusted content
@@ -136,10 +139,12 @@ N3 boundary-validation: fail (1 finding)
 ## Terminal line
 
 End with exactly one of:
-- `approved: <scope> — N1–N8 pass, no blocker/major.`
+- `approved: <scope> — no blocker/major (N1–N8: <n> pass, <m> minor-only).`
 - `rework: <n> findings (<b> blocker, <m> major) — see above.`
 
-Only blocker + major count toward `rework:`; minor/nit never trigger a loop.
+Only blocker + major count toward `rework:`; minor/nit/pre-existing never trigger a loop. A
+checklist rule with only `minor` findings is `fail (minor)` in the verdict list and still
+allows `approved:`.
 
 ## Refusals (plain English)
 
