@@ -28,6 +28,7 @@ agents/                                 # spawnable agent personas (bare subagen
   crewplan-react-builder.md             #   sonnet — React components/hooks/context
   crewplan-contract-verifier.md         #   sonnet read-only — post-build integration gate
   crewplan-react-reviewer.md            #   sonnet read-only — step-9 react domain review
+  crewplan-agent-design-reviewer.md     #   sonnet read-only — tool/agent definitions vs their siblings (any framework)
   crewplan-nestjs-reviewer.md           #   sonnet read-only — step-9 nestjs domain review
   uiplan-researcher.md                  #   sonnet read-only — one cited research question per spawn
   uiplan-design-planner.md              #   opus — point of view, row spec, content pack
@@ -37,6 +38,8 @@ agents/                                 # spawnable agent personas (bare subagen
   uiplan-frontend-reviewer.md           #   sonnet read-only — feasibility gate (F1–F10)
   uiplan-builder.md                     #   sonnet — writes index.html row by row, chrome-validated
   uiplan-visual-qa.md                   #   sonnet read-only — final visual gate (V1–V8)
+skills/agent-tool-design/
+  SKILL.md                              # T1–T11 principles for LLM tools and agents (framework-agnostic)
 skills/crewplan/
   SKILL.md                              # the /crewplan orchestrator procedure
   BUILDERS.md                           # roster + contract/deviation protocol reference
@@ -116,7 +119,7 @@ repo only.
 ## Uninstall
 
 ```sh
-rm ~/.claude/agents/{crewplan-investigator,crewplan-web-researcher,crewplan-shared-contracts-builder,crewplan-db-builder,crewplan-nestjs-builder,crewplan-react-builder,crewplan-contract-verifier,crewplan-react-reviewer,crewplan-nestjs-reviewer}.md
-rm -rf ~/.claude/skills/crewplan
+rm ~/.claude/agents/{crewplan-investigator,crewplan-web-researcher,crewplan-shared-contracts-builder,crewplan-db-builder,crewplan-nestjs-builder,crewplan-react-builder,crewplan-contract-verifier,crewplan-react-reviewer,crewplan-nestjs-reviewer,crewplan-agent-design-reviewer}.md
+rm -rf ~/.claude/skills/crewplan ~/.claude/skills/agent-tool-design
 ```
 (These remove the symlinks only; the repo copies stay.)

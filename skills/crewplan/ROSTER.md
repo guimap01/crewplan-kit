@@ -42,7 +42,12 @@ Boundary verifier (any domain pair): `crewplan-contract-verifier`, one per `## C
 
 ## Extra reviewers
 
-None by default. Format, one per line:
+Default: `crewplan-agent-design-reviewer` — when: any receipt file defines or changes an LLM tool,
+an agent's instructions, a sub-agent, or an MCP tool, in any framework. It reads the changed tool
+against its siblings across the whole registry, so it runs even when the builder was not an agent
+specialist (for example a NestJS builder adding an MCP tool).
+
+Format, one per line:
 `<agent name> — when: <condition on the receipts or the plan, e.g. "any migration file in a receipt">`.
 The orchestrator spawns each whose condition holds, in the same parallel wave as the domain
 reviewers, scoped to the union of the receipt files it applies to. An extra reviewer uses the
