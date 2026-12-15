@@ -39,7 +39,7 @@ agents/                                 # spawnable agent personas (bare subagen
   uiplan-builder.md                     #   sonnet — writes index.html row by row, chrome-validated
   uiplan-visual-qa.md                   #   sonnet read-only — final visual gate (V1–V8)
 skills/agent-tool-design/
-  SKILL.md                              # T1–T11 principles for LLM tools and agents (framework-agnostic)
+  SKILL.md                              # T1–T12 principles for LLM tools and agents (framework-agnostic)
 skills/crewplan/
   SKILL.md                              # the /crewplan orchestrator procedure
   BUILDERS.md                           # roster + contract/deviation protocol reference
