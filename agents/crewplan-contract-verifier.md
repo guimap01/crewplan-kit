@@ -72,9 +72,14 @@ Rules for verdicts:
   recorded fact is wrong (the code matches reality, the plan's fact does not), say
   `fix-owner: orchestrator (contract)` — the orchestrator corrects `## Contracts` and decides
   whether the builder must change.
-- If uncertain whether a difference is a real break, report it as `mismatch:` with a
-  `confidence: low` note rather than silently passing it — a false alarm is cheaper than a
-  shipped integration bug.
+- If you cannot tell whether a difference is a real break, do not pass it silently and do not
+  call it a mismatch: emit `unverified: <boundary> | <what you could not confirm>`. It does not
+  count toward `mismatch:`, so a false alarm never triggers a builder re-dispatch; the
+  orchestrator decides (one investigator, or a note in `## Risks`).
+- Each boundary verdict lists `checked:` — which of these you actually compared: field names
+  and types, nullable vs optional, enum members, error response shape, status codes, whether
+  both sides parse with the same exported schema, pagination/ordering. A dimension left out of
+  `checked:` is visibly unchecked instead of silently assumed fine.
 
 ## Terminal line
 

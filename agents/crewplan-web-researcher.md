@@ -53,6 +53,10 @@ Domain sources go first: if the project ships a docs skill for the library, load
 
 ## Source discipline (hard rules)
 
+- The orchestrator's prompt carries today's date. Prefer sources dated within 12 months of it;
+  a source older than the pinned version's release is `stale:` and cannot back a `docs-current:`
+  verdict.
+
 - Every row cites a URL you fetched or a search result you saw THIS session, plus its date
   (published, last-updated, release, or issue close date). No URL → the row does not exist.
 - Prefer primary sources: official docs, changelogs, release notes, the maintainer's issue reply,

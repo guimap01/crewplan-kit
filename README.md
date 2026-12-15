@@ -40,6 +40,8 @@ agents/                                 # spawnable agent personas (bare subagen
 skills/crewplan/
   SKILL.md                              # the /crewplan orchestrator procedure
   BUILDERS.md                           # roster + contract/deviation protocol reference
+  ROSTER.md                             # domain -> builder -> reviewer table, order, gate; repo override: .crewplan/roster.md
+  stop-gate.sh                          # optional Stop hook: blocks ending a run with no gate verdict
 skills/uiplan/
   SKILL.md                              # the /uiplan orchestrator procedure
 install.sh                              # symlinks every agents/*.md and skills/*/ into ~/.claude/
@@ -80,6 +82,24 @@ The installed files are symlinks, so edits to files in this repo are live immedi
 editing, `git commit` + `git push` to save. **Always re-run `./install.sh` after pulling** — a
 pull can rename or add agent files, and the installer both links new ones and prunes symlinks
 left dangling by renames. Then restart Claude Code so the agent registry refreshes.
+
+### Optional: Stop hook
+
+`skills/crewplan/stop-gate.sh` stops the orchestrator from ending a session after builders were
+dispatched but before `## Progress` has a terminal line (`gate: green` / `gate: surfaced` /
+`stopped: <reason>`). It never blocks twice in a row and ignores sessions with no dispatch. If the
+repo has an executable `.crewplan/gate.sh` (check-only), the hook runs it and blocks on failure.
+It is not installed automatically; add it to `~/.claude/settings.json`:
+
+```json
+{ "hooks": { "Stop": [ { "hooks": [ { "type": "command",
+  "command": "~/.claude/skills/crewplan/stop-gate.sh" } ] } ] } }
+```
+
+### Per-project roster
+
+Add `.crewplan/roster.md` to a repo (same format as `skills/crewplan/ROSTER.md`) to add or
+override domains, extra reviewers and the gate commands for that repo only.
 
 ### Troubleshooting
 

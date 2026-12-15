@@ -131,6 +131,21 @@ was adopted, and why:
   verifier, reviewer, broker cap) encodes an assumption about what the model can't do alone;
   those go stale. Drop one, compare a run, keep it only if quality drops without it.
 
+### 2026-12 refresh
+
+Added: `## Problem` root-cause framing (proven vs hypothesis) before decomposing; reproduction-first
+`Done when:` for bug fixes; refute-not-confirm verification of blocker/major findings; test-integrity
+check after each receipt; reviewer `pre-existing` and `unverified:` tags with impact-based `major`;
+verifier `unverified:` + `checked:` list; React rules updated for React Compiler / `useEffectEvent` /
+`queryOptions`; NestJS rules for `whitelist`+`forbidNonWhitelisted`, Standard Schema, transaction
+side effects; db migration-safety rules (concurrent indexes, `NOT VALID`, expand/contract).
+Sources: Anthropic harness-design (2026-03-24) and coordination-patterns (2026-04-10) posts, Claude
+Code best-practices / sub-agents / code-review docs, react.dev (React Compiler 1.0, 19.2), NestJS 12
+migration guide, Prisma 7 docs. Also added: `ROSTER.md` (domain -> builder -> reviewer, order, extra reviewers, gate; a repo's
+`.crewplan/roster.md` overrides by domain) and the optional `stop-gate.sh` Stop hook. Open (not
+done): new specialists (security / test-quality / migration reviewers, added as needed), `maxTurns`
+on builders, softer prompt emphasis.
+
 ## Extending
 
 Add a new domain builder: copy an existing `crewplan-*-builder.md`, keep the common skeleton

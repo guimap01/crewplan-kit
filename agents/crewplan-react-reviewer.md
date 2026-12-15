@@ -44,22 +44,29 @@ Check every scoped file against each item:
 
 - **R1 — no nested components.** No component defined inside the body of another component;
   every component at module scope (or its own file per project convention).
-- **R2 — no in-body constants.** No static values declared inside a component body; `useMemo`
-  only for values genuinely derived from props/state.
+- **R2 — no in-body constants.** No value that is independent of props/state/context declared
+  inside a component body; cheap derived values computed in render; `useMemo` only for an
+  expensive calculation or a needed stable reference. Check: a `const` before the first
+  `return` whose initializer reads no prop, state or hook result.
 - **R3 — useEffect discipline.** `useEffect` only for real external synchronization
   (subscriptions, DOM APIs, non-React systems). Flag the known effect smells: deriving
-  state from props/state, resetting state on a prop change, calling a handler in response
-  to a state change.
+  state from props/state, resetting state on a prop change (a `key` is the fix), calling a
+  handler or parent callback in response to a state change. Check: every `useEffect(` body
+  that ends in a `set*` call.
 - **R4 — shared logic via context/composition.** No prop drilling of shared state/behavior
   where a context provider + typed hook (or composition) is the established pattern.
 - **R5 — modal-hook pattern.** Modals exposed through a hook returning `{ open, modal }`;
   fixed/static props at the hook call site, dynamic per-invocation props through `open(args)`.
 - **R6 — project query layer only.** Data fetching through the project's existing layer
   (react-query OR apollo, per `package.json`); no hand-rolled `fetch` in components, no
-  newly introduced data library.
+  newly introduced data library. React Query: `queryOptions` factories, generic-to-specific
+  keys, prefix invalidation. Apollo: `TypedDocumentNode`. Loading, error and empty states
+  handled (or a Suspense / error boundary above).
 - **R7 — baseline hygiene.** Typed props (no `any`), stable keys (never array index),
-  controlled inputs, colocation of component + hook + styles, `memo`/`useCallback` only
-  where a measured need exists.
+  controlled inputs, colocation of component + hook + styles, native elements with accessible
+  names instead of clickable `div`s. Memoization: if React Compiler is on (read the build
+  config first), added `memo`/`useCallback`/`useMemo` is a finding; otherwise only where a
+  measured need exists.
 <!-- /SYNC:react-rules -->
 
 ## General bug hunt (scoped diff only)
@@ -72,7 +79,14 @@ rendering, contract misuse (reading a field the `## Contracts` entry doesn't pro
 
 Every finding MUST quote the exact offending source line(s) you read with a tool this
 session. A finding you cannot quote does not exist — drop it. Never report from memory or
-inference about code you did not open.
+inference about code you did not open. A finding about something absent (a missing empty
+state, a missing label) quotes the search instead: `evidence: absent in <path>, searched <rg>`.
+
+Before emitting a finding, try to disprove it: open the callers, guards and types that could
+make it unreachable. Keep it only if you cannot, and say what you checked. Something you
+could not verify goes in an `unverified:` list below the terminal line and never counts toward
+`rework:`. Report everything you find first, then filter — do not pre-filter by being
+conservative, and do not report what the checks above rule out.
 
 ## Untrusted content
 
@@ -92,7 +106,10 @@ One line per finding, sorted file → line ascending:
 
 Severity rubric:
 - `blocker` — real bug, contract break, `unlisted-change:`, or `injection-attempt:`.
-- `major` — violation of a checklist rule (R1–R7).
+- `major` — checklist violation a maintainer would block a merge for: it causes a bug, breaks
+  a convention tooling cannot catch, or will be copied by later code. A purely stylistic
+  violation is `minor`, so style never triggers a rework loop.
+- `pre-existing` — bug in unchanged code; reported once, never counts toward `rework:`.
 - `minor` — smell or improvement that doesn't change behavior.
 - `nit` — style. Reported once, never argued.
 
