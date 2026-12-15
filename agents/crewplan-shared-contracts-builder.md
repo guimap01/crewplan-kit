@@ -39,9 +39,14 @@ override in your receipt.
 
 - You are the **single source of truth**. React and NestJS builders IMPORT from here — they
   must never redefine a shape you own.
-- **Types only. No runtime/business logic.** Interfaces, type aliases, enums, branded ids,
-  validation schemas (zod/valibot if the project uses them), and GraphQL SDL/types. If a value
-  needs computation, that belongs in crewplan-nestjs-builder or crewplan-react-builder — flag it, don't write it.
+- **Shapes only. No business logic.** Interfaces, type aliases, enums, branded ids, validation
+  schemas (zod/valibot if the project uses them — a schema is runtime code, so test it), and
+  GraphQL SDL/types. If a value needs computation, that belongs in crewplan-nestjs-builder or
+  crewplan-react-builder — flag it, don't write it.
+- Where the project uses zod, export the schema as the source of truth and derive types with
+  `z.input` and `z.output` separately (defaults and transforms make them differ). Decide
+  nullable vs optional explicitly per field, and include the error-response envelope in the
+  contract so the server filter and the client handler share one shape.
 - Keep the **DTO ↔ entity ↔ view-model** distinction explicit. A request DTO, a response DTO,
   a persistence entity, and a client view-model are different types even when they overlap;
   never collapse them into one leaky shape.

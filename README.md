@@ -40,6 +40,8 @@ agents/                                 # spawnable agent personas (bare subagen
 skills/crewplan/
   SKILL.md                              # the /crewplan orchestrator procedure
   BUILDERS.md                           # roster + contract/deviation protocol reference
+  ROSTER.md                             # domain -> builder -> reviewer table, order, gate; repo override: .crewplan/roster.md
+  stop-gate.sh                          # optional Stop hook: blocks ending a run with no gate verdict
 skills/uiplan/
   SKILL.md                              # the /uiplan orchestrator procedure
 install.sh                              # symlinks every agents/*.md and skills/*/ into ~/.claude/
@@ -80,6 +82,28 @@ The installed files are symlinks, so edits to files in this repo are live immedi
 editing, `git commit` + `git push` to save. **Always re-run `./install.sh` after pulling** — a
 pull can rename or add agent files, and the installer both links new ones and prunes symlinks
 left dangling by renames. Then restart Claude Code so the agent registry refreshes.
+
+### Optional: Stop hook
+
+`skills/crewplan/stop-gate.sh` is a backstop: it blocks ending a session whose plan (matched by
+the `repo: <git toplevel>` first line the orchestrator writes) has a `- dispatch:` line in
+`## Progress` and no terminal line after it (`- gate: green`, `- gate: surfaced` or
+`- stopped: <reason>`). It blocks once per stop attempt (`stop_hook_active`) and ignores other
+repos and runs with no dispatch. Opt-in: with `CREWPLAN_RUN_GATE=1` and an executable
+`.crewplan/gate.sh` (check-only) at the repo root it also runs that script and blocks on a
+non-zero exit — it executes repo code, so enable it only for repos you trust. Not installed
+automatically; add to `~/.claude/settings.json` (the timeout must exceed your gate script):
+
+```json
+{ "hooks": { "Stop": [ { "hooks": [ { "type": "command", "timeout": 660,
+  "command": "~/.claude/skills/crewplan/stop-gate.sh" } ] } ] } }
+```
+
+### Per-project roster
+
+Add `.crewplan/roster.md` to a repo (same format as `skills/crewplan/ROSTER.md`) to add or
+override builder rows (keyed by builder), add extra reviewers and set the gate commands for that
+repo only.
 
 ### Troubleshooting
 

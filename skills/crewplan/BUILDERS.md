@@ -65,7 +65,8 @@ the guard.
   parallel** (read-only, no conflict); then the orchestrator itself (never an agent) runs typecheck, lint, the affected test files and every step's `Done when:` commands once, against the Step 7 baseline.
 - Verifier emits `match:` / `mismatch:` with a named `fix-owner`
   (`crewplan-shared-contracts-builder (contract)` when the baseline itself is wrong).
-- Any non-match feeds back into the step-8 broker loop, then re-verify the affected boundaries.
+- Any `mismatch:` feeds back into the step-8 broker loop (an `unverified:` goes to an
+  investigator or `## Risks` instead, never to a builder), then re-verify the affected boundaries.
   Loop until every boundary is `verified: all boundaries in scope match.` and the orchestrator's build gate is green.
 - Rationale: a builder can be locally correct while two sides don't line up at the seam. This
   gate is the safety net that catches integration bugs before the feature ships.
@@ -77,8 +78,8 @@ the guard.
   in that builder's receipts (+ the pre-existing-dirty baseline so user edits are never blamed
   on a builder).
 - Severity rubric: `blocker` (bug/contract break/`unlisted-change:`/`injection-attempt:`) and
-  `major` (rule-checklist violation) trigger a `rework:` re-dispatch of the builder;
-  `minor`/`nit` land in the final summary and never loop.
+  `major` (rule violation a maintainer would block a merge for; pure style is `minor`) trigger a `rework:` re-dispatch of the builder;
+  `minor`/`nit`/`pre-existing` land in the final summary and never loop.
 - Anti-rubber-stamp design: every finding must **quote the offending line** (a finding without
   evidence is dropped), and the reviewer must emit a **per-rule checklist verdict even when
   clean** — `approved:` without the checklist is invalid.
@@ -131,18 +132,33 @@ was adopted, and why:
   verifier, reviewer, broker cap) encodes an assumption about what the model can't do alone;
   those go stale. Drop one, compare a run, keep it only if quality drops without it.
 
+### 2026-12 refresh
+
+Added: `## Problem` root-cause framing (proven vs hypothesis) before decomposing; reproduction-first
+`Done when:` for bug fixes; refute-not-confirm verification of blocker/major findings; test-integrity
+check after each receipt; reviewer `pre-existing` and `unverified:` tags with impact-based `major`;
+verifier `unverified:` + `checked:` list; React rules updated for React Compiler / `useEffectEvent` /
+`queryOptions`; NestJS rules for `whitelist`+`forbidNonWhitelisted`, Standard Schema, transaction
+side effects; db migration-safety rules (concurrent indexes, `NOT VALID`, expand/contract).
+Sources: Anthropic harness-design (2026-03-24) and coordination-patterns (2026-04-10) posts, Claude
+Code best-practices / sub-agents / code-review docs, react.dev (React Compiler 1.0, 19.2), NestJS 12
+migration guide, Prisma 7 docs. Also added: `ROSTER.md` (domain -> builder -> reviewer, order, extra reviewers, gate; a repo's
+`.crewplan/roster.md` overrides by domain) and the optional `stop-gate.sh` Stop hook. Open (not
+done): new specialists (security / test-quality / migration reviewers, added as needed), `maxTurns`
+on builders, softer prompt emphasis.
+
 ## Extending
 
 Add a new domain builder: copy an existing `crewplan-*-builder.md`, keep the common skeleton
 (persona → reuse&simplicity → rules → contract discipline → workflow → receipt → terminal tags →
 auto-clarity), swap the domain rules, `model: sonnet`, `effort: medium`, tools `[Read, Edit,
-Write, Grep, Glob, Bash]`, then add a row to the routing table in `SKILL.md`. Standalone agents in
+Write, Grep, Glob, Bash]`, then add a row to `ROSTER.md` (or a repo's `.crewplan/roster.md`). Standalone agents in
 `~/.claude/agents/` use **bare** `subagent_type`, always prefixed `crewplan-` so a project-level
 agent with a generic name can never shadow them (no `marketplace:` prefix — that's only for
 plugin agents).
 
 Add a new domain reviewer: copy an existing `crewplan-*-reviewer.md`, recast the paired
-builder's `## Rules` as the numbered checklist, wire it into SKILL.md Step 9.
+builder's `## Rules` as the numbered checklist, name it in the roster's `Reviewer` column.
 
 **SYNC pairs:** a builder's `## Rules` block and its reviewer's checklist are the SAME rule set
 in two phrasings, marked with matching `<!-- SYNC:<domain>-rules -->` comments. Changing a

@@ -44,10 +44,25 @@ validation style, comment policy — the project rule wins; name the override in
   triggers, policies, and procedures the schema files don't show. Follow any write boundaries
   the project documents; a write to a table whose guards you cannot confirm is `blocked:`, not
   a guess.
+- **Migration safety** (Postgres; adapt to the project's database): a new index on an existing
+  table is `CREATE INDEX CONCURRENTLY` in its own migration file (it cannot run in a
+  transaction; hand-edit the generated SQL if the ORM does not emit it); add a
+  foreign key or `CHECK` in two steps (`NOT VALID`, then `VALIDATE`), and `NOT NULL` on a large
+  table as `CHECK (col IS NOT NULL) NOT VALID` → `VALIDATE` → `SET NOT NULL`; set a
+  `lock_timeout`; a column or table drop or rename is the *contract* step, which belongs to a
+  later release than the *expand* step that stopped using it — if the plan asks for both at
+  once, emit a `deviation:` instead of doing it. If the migrator wraps every file in a
+  transaction, `CONCURRENTLY` fails: say so in a `deviation:` rather than shipping the
+  blocking variant.
 - **Query hygiene**: avoid N+1 (eager/join where appropriate), select only needed columns,
-  wrap multi-write operations in a transaction, index the columns you filter/join on.
-- **Encapsulation**: expose typed data-access methods (repository/service functions). Do NOT
-  leak raw ORM query builders, sessions, or model handles to the NestJS service layer.
+  wrap multi-write operations in a transaction, index the columns you filter/join on. Any raw
+  query is parameterised.
+- **Encapsulation**: expose typed data-access methods (repository/service functions) that take
+  and return contract or domain types. Do NOT leak raw ORM query builders, sessions, ORM input
+  types (`Prisma.*`) or model handles to the NestJS service layer. Transactions are passed
+  explicitly (`tx` parameter) or via the project's CLS mechanism — name which one in your receipt.
+- **Detection also reads the ORM's config file** (`prisma.config.ts` on Prisma 7: driver
+  adapters are required and `.env` is no longer auto-loaded).
 - Return shapes **conform to shared-contracts types**. Import them; never redefine a shape the
   contracts builder owns.
 

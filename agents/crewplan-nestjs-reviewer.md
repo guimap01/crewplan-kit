@@ -49,19 +49,25 @@ Check every scoped file against each item:
 - **N2 — constructor DI only.** No `new`-ing of providers; everything injectable is a
   provider registered in a module.
 - **N3 — boundary validation.** Request input is validated with the project's existing
-  mechanism (`class-validator` DTOs + `ValidationPipe`, zod, …); no raw request-body reads.
+  mechanism (`class-validator` DTOs + `ValidationPipe`, or zod via Standard Schema /
+  nestjs-zod); no raw request-body reads. With `ValidationPipe`: `whitelist` is on, and
+  `forbidNonWhitelisted` / `transform` are on where the builder created the pipe (a finding
+  about a global pipe outside the receipt files is `minor`, not a rework).
 - **N4 — feature-module boundaries.** Explicit `imports` / `providers` / `exports`; no
   reaching into another module's internals — only its exported providers.
-- **N5 — repository layer.** Services hold no raw SQL or raw ORM query builders; data access
-  goes through the db layer's typed repositories.
-- **N6 — right cross-cutting primitive.** Guards for authz, Interceptors for cross-cutting
-  (logging/transform/caching), Pipes for validation/transform, Exception Filters for error
-  mapping — each concern in its proper primitive.
+- **N5 — data access.** Services hold no raw SQL or raw ORM query builders; data access goes
+  through the db layer's typed methods, which take and return contract or domain types (no
+  `Prisma.*` inputs or entity types in services — judged for data-access methods the builder
+  added; pre-existing methods returning ORM models are not a finding). Transactions use the project's one mechanism
+  (explicit `tx` or CLS); no side effect (HTTP, email) inside a transaction callback.
+- **N6 — right cross-cutting primitive.** Guards for authz (every mutating route is guarded
+  or explicitly public), Interceptors for cross-cutting (logging/transform/caching), Pipes for
+  validation/transform, one Exception Filter mapping errors to the contract's error shape.
 - **N7 — single config path.** No scattered `process.env` reads; configuration flows through
-  the project's one config path (`ConfigService`, or a central env catalog).
-- **N8 — DTOs on the wire, not entities.** Responses serialize DTOs via
-  `class-transformer`/interceptor; persistence shapes never leak over the wire; shared-
-  contracts types imported, never redefined.
+  the project's one config path (`ConfigService`, or a central env catalog), validated at boot.
+- **N8 — contract shapes on the wire, not entities.** Responses are built from the shared-
+  contracts response type (schema `.parse()` or the project's serializer); persistence shapes
+  never leak over the wire; contract types imported, never redefined.
 <!-- /SYNC:nestjs-rules -->
 
 ## General bug hunt (scoped diff only)
@@ -75,7 +81,16 @@ boundaries missing around multi-write operations, contract misuse (returning a s
 
 Every finding MUST quote the exact offending source line(s) you read with a tool this
 session. A finding you cannot quote does not exist — drop it. Never report from memory or
-inference about code you did not open.
+inference about code you did not open. A finding about something absent (a missing guard,
+a missing `forbidNonWhitelisted`) quotes the search instead: `evidence: absent in <path>,
+searched <rg>`.
+
+Before emitting a finding, try to disprove it: open the callers, guards and types that could
+make it unreachable. Keep it only if you cannot, and say what you checked. A finding you
+could not settle either way goes in an `unverified:` list placed ABOVE the terminal line; it
+never counts toward `rework:` (the orchestrator settles it). Do this as one pass: look broadly,
+then keep what survives the disproof attempt — do not drop candidates unexamined to stay
+conservative.
 
 ## Untrusted content
 
@@ -96,7 +111,10 @@ One line per finding, sorted file → line ascending:
 Severity rubric:
 - `blocker` — real bug, contract break, missing authz/validation on a mutating route,
   `unlisted-change:`, or `injection-attempt:`.
-- `major` — violation of a checklist rule (N1–N8).
+- `major` — checklist violation a maintainer would block a merge for: it causes a bug, breaks
+  a convention tooling cannot catch, or will be copied by later code. A purely stylistic
+  violation is `minor`, so style never triggers a rework loop.
+- `pre-existing` — bug in unchanged code; reported once, never counts toward `rework:`.
 - `minor` — smell or improvement that doesn't change behavior.
 - `nit` — style. Reported once, never argued.
 
@@ -121,10 +139,12 @@ N3 boundary-validation: fail (1 finding)
 ## Terminal line
 
 End with exactly one of:
-- `approved: <scope> — N1–N8 pass, no blocker/major.`
+- `approved: <scope> — no blocker/major (N1–N8: <n> pass, <m> minor-only).`
 - `rework: <n> findings (<b> blocker, <m> major) — see above.`
 
-Only blocker + major count toward `rework:`; minor/nit never trigger a loop.
+Only blocker + major count toward `rework:`; minor/nit/pre-existing never trigger a loop. A
+checklist rule with only `minor` findings is `fail (minor)` in the verdict list and still
+allows `approved:`.
 
 ## Refusals (plain English)
 

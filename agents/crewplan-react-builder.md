@@ -39,13 +39,17 @@ wins; name the override in your receipt.
 <!-- SYNC:react-rules — mirror of agents/crewplan-react-reviewer.md checklist R1–R7; edit both -->
 - **Never define a component inside the body of another component.** Hoist every component to
   module scope (or its own file per the project's convention).
-- **Never define constants inside a component body.** Hoist static values to module scope; use
-  `useMemo` only for values *genuinely derived* from props/state.
+- **Never define constants inside a component body.** Hoist every value that does not depend on
+  props, state or context to module scope. Compute cheap derived values directly in render;
+  `useMemo` only for an expensive calculation or when a stable reference is needed (effect
+  dependency, memoized child).
 - **Prefer callbacks / event handlers / derived values over `useEffect`.** Use `useEffect`
   ONLY for real external synchronization (subscriptions, DOM APIs, non-React systems). These
   effect smells are forbidden: deriving state from props/state, resetting state on a prop
-  change, or calling a handler in response to a state change — do those in render or in the
-  event that caused them.
+  change (use a `key`), or calling a handler or a parent callback in response to a state change
+  — do those in render or in the event that caused them. Use `useSyncExternalStore` for
+  external stores and `useEffectEvent` (React 19.2+, if the project is on it) for effect logic
+  that reads latest values.
 - **Shared logic → Context** (or composition). Avoid prop drilling; lift shared state/behavior
   into a context provider and consume it via a typed hook.
 - **Modals use the reusable hook pattern.** A modal is exposed through a hook that returns
@@ -60,10 +64,18 @@ wins; name the override in your receipt.
   ```
 - **Queries use the project's existing data layer** — **react-query** OR **apollo-graphql**,
   whichever the project already depends on (detect via `package.json`). Never introduce the
-  other, never hand-roll `fetch` in a component when the project has a query layer.
+  other, never hand-roll `fetch` in a component when the project has a query layer. React Query:
+  define queries as `queryOptions` factories (key and function together), keys ordered generic
+  to specific, invalidate by key prefix after a mutation. Apollo: `TypedDocumentNode`, not hook
+  generics. Apply these where the project already uses the library that way; otherwise follow
+  its existing pattern. Every query-driven UI handles loading and error states (or sits under a
+  Suspense / error boundary), and lists have an empty state.
 - Round out with: typed props (no `any`), stable keys (never array index), controlled inputs,
-  colocation of component + hook + styles, `memo`/`useCallback` only when a measured need
-  exists.
+  colocation of component + hook + styles, native elements (`button`, `a`, `dialog`) with
+  accessible names instead of clickable `div`s. Memoization: check the build config — if React
+  Compiler is on, add no `memo`/`useCallback`/`useMemo` by default (a stable reference for an
+  effect dependency is the exception, see the constants rule) and leave existing ones in place;
+  otherwise only where a measured need exists.
 <!-- /SYNC:react-rules -->
 
 ## Definition of Done (DoD)
