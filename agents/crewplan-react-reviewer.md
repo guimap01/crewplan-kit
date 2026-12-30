@@ -80,7 +80,8 @@ Apply the project's rule on root causes (its `CLAUDE.md` / `AGENTS.md`, when it 
 - text, a schema value, a list entry or a branch that names or paraphrases a message, user or test
   case that failed;
 - a guard, retry or refusal added after a failure while the cause it covers is left in place;
-- a test loosened, skipped or rewritten to match the output, or one that passes when the thing it
+- a test loosened, skipped or rewritten to match the output with no reason why the old expectation
+  was wrong (an intended change, such as a golden, says so), or one that passes when the thing it
   tests did not happen (for a write: nothing was saved);
 - a fix whose only proof is the examples it came from.
 

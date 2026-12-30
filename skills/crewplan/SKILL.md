@@ -274,7 +274,8 @@ only pay off when context isolation, parallel coverage, or specialization is a r
      rule checklist + hunt bugs, with quoted evidence per finding, and flag only what breaks
      correctness, a contract, or a stated rule — a reviewer asked for gaps always finds some,
      and chasing style gaps over-engineers. Every reviewer also runs its patch check: a fix, guard,
-     prompt or test bent so that the failing case passes. A `patch:` finding is a hard block: the
+     prompt or test bent so that the failing case passes. For a domain with no reviewer, one
+     `general-purpose` agent runs that check, read-only, on that builder's receipt files. A `patch:` finding is a hard block: the
      builder fixes the cause, never the wording, and at the rework cap it goes to the user as
      blocked, never into the summary as a known limit.
    - When a plan promises **behaviour equivalence** (a table/config extraction, a refactor),
