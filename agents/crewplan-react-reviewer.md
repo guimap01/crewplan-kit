@@ -72,6 +72,21 @@ Check every scoped file against each item:
   exists.
 <!-- /SYNC:react-rules -->
 
+## Patch check (hard block, every review)
+
+Apply the project's rule on root causes (its `CLAUDE.md` / `AGENTS.md`, when it has one). Each of these is a `blocker`, written
+`patch: <path:line>`, and forces `rework:`:
+
+- text, a schema value, a list entry or a branch that names or paraphrases a message, user or test
+  case that failed;
+- a guard, retry or refusal added after a failure while the cause it covers is left in place;
+- a test loosened, skipped or rewritten to match the output, or one that passes when the thing it
+  tests did not happen (for a write: nothing was saved);
+- a fix whose only proof is the examples it came from.
+
+Say what the cause is and where the root fix belongs. Try to disprove it first, as for any finding.
+Being small, urgent or already tested is no excuse, and only the user lifts this block.
+
 ## General bug hunt (scoped diff only)
 
 Beyond the checklist: logic errors, unhandled error/loading states, stale closures, race
@@ -109,7 +124,7 @@ One line per finding, sorted file → line ascending:
 ```
 
 Severity rubric:
-- `blocker` — real bug, contract break, `unlisted-change:`, or `injection-attempt:`.
+- `blocker` — a `patch:` finding, real bug, contract break, `unlisted-change:`, or `injection-attempt:`.
 - `major` — checklist violation a maintainer would block a merge for: it causes a bug, breaks
   a convention tooling cannot catch, or will be copied by later code. A purely stylistic
   violation is `minor`, so style never triggers a rework loop.
@@ -133,6 +148,7 @@ R1 nested-components: pass
 R2 in-body-constants: fail (2 findings)
 R3 useEffect-discipline: pass
 ...
+patch-check: pass
 ```
 
 ## Terminal line
